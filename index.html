@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI创意工坊 — 智能视觉生成</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #6366f1;
+            --secondary: #ec4899;
+            --accent: #06b6d4;
+            --dark: #0f0f23;
+            --card-bg: rgba(255,255,255,0.05);
+        }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--dark);
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        /* Animated background */
+        .bg-gradient {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: 
+                radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(236,72,153,0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(6,182,212,0.1) 0%, transparent 50%),
+                var(--dark);
+        }
+        
+        /* Floating shapes */
+        .shapes {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.3;
+            animation: drift 20s ease-in-out infinite;
+        }
+        
+        .shape:nth-child(1) { width: 400px; height: 400px; background: var(--primary); top: 10%; left: -10%; animation-delay: 0s; }
+        .shape:nth-child(2) { width: 300px; height: 300px; background: var(--secondary); top: 60%; right: -5%; animation-delay: -7s; }
+        .shape:nth-child(3) { width: 250px; height: 250px; background: var(--accent); bottom: 10%; left: 30%; animation-delay: -14s; }
+        
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+        
+        /* Hero */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+        }
+        
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(236,72,153,0.2));
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 0.5rem 1.25rem;
+            border-radius: 50px;
+            font-size: 0.875rem;
+            margin-bottom: 2rem;
+            backdrop-filter: blur(10px);
+        }
+        
+        .badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            background: #22c55e;
+            border-radius: 50%;
+            animation: pulse-dot 2s infinite;
+        }
+        
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        
+        .hero h1 {
+            font-size: clamp(3.5rem, 10vw, 7rem);
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 30%, #c084fc 60%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.04em;
+        }
+        
+        .hero .tagline {
+            font-size: clamp(1.125rem, 2vw, 1.5rem);
+            color: rgba(255,255,255,0.6);
+            max-width: 550px;
+            line-height: 1.6;
+            margin-bottom: 2.5rem;
+        }
+        
+        .cta-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .btn-glow {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: #fff;
+            padding: 1rem 2.5rem;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.3s;
+            box-shadow: 0 0 30px rgba(99,102,241,0.3);
+        }
+        
+        .btn-glow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 50px rgba(99,102,241,0.5);
+        }
+        
+        .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: rgba(255,255,255,0.7);
+            padding: 1rem 2rem;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-ghost:hover {
+            background: rgba(255,255,255,0.05);
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        /* Stats bar */
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 3rem;
+            padding: 3rem 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .stat {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--accent), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: rgba(255,255,255,0.5);
+            margin-top: 0.25rem;
+        }
+        
+        /* Section */
+        section { padding: 6rem 2rem; }
+        
+        .section-title {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        
+        .section-title h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 900;
+            margin-bottom: 0.75rem;
+        }
+        
+        .section-title p {
+            color: rgba(255,255,255,0.5);
+            font-size: 1.125rem;
+        }
+        
+        /* Feature cards */
+        .features-grid {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+        }
+        
+        .feature-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.4s;
+            position: relative;
+        }
+        
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 16px;
+            padding: 1px;
+            background: linear-gradient(135deg, transparent 40%, var(--primary) 100%);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: opacity 0.4s;
+        }
+        
+        .feature-card:hover::before { opacity: 1; }
+        
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 60px rgba(99,102,241,0.15);
+        }
+        
+        .feature-card.wide { grid-column: span 2; }
+        
+        .feature-img {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            display: block;
+        }
+        
+        .feature-body {
+            padding: 1.25rem;
+        }
+        
+        .feature-body h3 {
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-bottom: 0.375rem;
+        }
+        
+        .feature-body p {
+            font-size: 0.875rem;
+            color: rgba(255,255,255,0.5);
+            line-height: 1.5;
+        }
+        
+        /* Comparison */
+        .compare-section {
+            background: rgba(255,255,255,0.02);
+        }
+        
+        .compare-grid {
+            max-width: 900px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        .compare-box {
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+        
+        .compare-box.old {
+            background: rgba(239,68,68,0.05);
+        }
+        
+        .compare-box.new {
+            background: rgba(34,197,94,0.05);
+            border-color: rgba(34,197,94,0.2);
+        }
+        
+        .compare-box h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .compare-box.old h3 { color: #ef4444; }
+        .compare-box.new h3 { color: #22c55e; }
+        
+        .compare-list { list-style: none; }
+        
+        .compare-list li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: rgba(255,255,255,0.6);
+            font-size: 0.9375rem;
+        }
+        
+        .compare-list li:last-child { border-bottom: none; }
+        
+        .tag-old {
+            background: rgba(239,68,68,0.15);
+            color: #ef4444;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .tag-new {
+            background: rgba(34,197,94,0.15);
+            color: #22c55e;
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        /* CTA */
+        .cta-final {
+            text-align: center;
+            padding: 6rem 2rem;
+        }
+        
+        .cta-final h2 {
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 900;
+            margin-bottom: 1rem;
+        }
+        
+        .cta-final p {
+            color: rgba(255,255,255,0.5);
+            font-size: 1.125rem;
+            margin-bottom: 2rem;
+        }
+        
+        footer {
+            padding: 2rem;
+            text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            color: rgba(255,255,255,0.3);
+            font-size: 0.75rem;
+        }
+        
+        /* Scroll animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        @media (max-width: 768px) {
+            .features-grid { grid-template-columns: 1fr; }
+            .feature-card.wide { grid-column: span 1; }
+            .compare-grid { grid-template-columns: 1fr; }
+            .stats-bar { gap: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="shapes">
+        <div class="shape"></div>
+        <div class="shape"></div>
+        <div class="shape"></div>
+    </div>
+    
+    <!-- Hero -->
+    <section class="hero">
+        <div class="badge">全新上线</div>
+        <h1>AI创意工坊</h1>
+        <p class="tagline">智能视觉生成引擎<br>场景图 · 换色 · 细节图，数秒即得</p>
+        <div class="cta-row">
+            <a href="https://aistudio.alibaba.com/ai-studio#/creative-workshop/imageGenerate" target="_blank" class="btn-glow">立即体验 →</a>
+            <a href="#features" class="btn-ghost">了解功能 ↓</a>
+        </div>
+    </section>
+    
+    <!-- Stats -->
+    <div class="stats-bar reveal">
+        <div class="stat"><div class="stat-value">90%</div><div class="stat-label">成本降低</div></div>
+        <div class="stat"><div class="stat-value">&lt;5s</div><div class="stat-label">最快生成</div></div>
+        <div class="stat"><div class="stat-value">1000+</div><div class="stat-label">场景模板</div></div>
+        <div class="stat"><div class="stat-value">全行业</div><div class="stat-label">覆盖支持</div></div>
+    </div>
+    
+    <!-- Features -->
+    <section id="features">
+        <div class="section-title reveal">
+            <h2>核心能力</h2>
+            <p>每一个功能都为效率而生</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card wide reveal">
+                <img class="feature-img" src="https://oneday-react-native.oss-cn-zhangjiakou.aliyuncs.com/oneday/source/f272faa8-f9bb-4baf-97e7-f307e5311265.gif" alt="商品换色" loading="lazy">
+                <div class="feature-body">
+                    <h3>商品换色</h3>
+                    <p>AI 智能换色，一键实现多色系展示</p>
+                </div>
+            </div>
+            <div class="feature-card reveal">
+                <img class="feature-img" src="https://img.alicdn.com/imgextra/i2/O1CN0109VMPu1vtOcTbKuxT_!!6000000006230-1-tps-920-920.gif" alt="场景图生成" loading="lazy">
+                <div class="feature-body">
+                    <h3>场景图生成</h3>
+                    <p>高质量场景图一键生成</p>
+                </div>
+            </div>
+            <div class="feature-card reveal">
+                <img class="feature-img" src="https://oneday-react-native.oss-cn-zhangjiakou.aliyuncs.com/oneday/source/54e6eb95-7b70-4e73-b64f-0523cfba2cb0.gif" alt="定制logo" loading="lazy">
+                <div class="feature-body">
+                    <h3>定制Logo上品</h3>
+                    <p>智能融合品牌标识</p>
+                </div>
+            </div>
+            <div class="feature-card reveal">
+                <img class="feature-img" src="https://img.alicdn.com/imgextra/i1/O1CN01obEgvQ1Ska8kIMtYv_!!6000000002285-1-tps-920-920.gif" alt="高清图" loading="lazy">
+                <div class="feature-body">
+                    <h3>高清图生成</h3>
+                    <p>细节清晰锐利</p>
+                </div>
+            </div>
+            <div class="feature-card wide reveal">
+                <img class="feature-img" src="https://img.alicdn.com/imgextra/i3/O1CN0147MeVi1HJ8dOE7LMt_!!6000000000736-1-tps-920-920.gif" alt="白底图" loading="lazy">
+                <div class="feature-body">
+                    <h3>白底图</h3>
+                    <p>符合电商平台发品规范</p>
+                </div>
+            </div>
+        </div>
+    </section>
+    
+    <!-- Comparison -->
+    <section class="compare-section">
+        <div class="section-title reveal">
+            <h2>效果对比</h2>
+            <p>告别传统拍摄</p>
+        </div>
+        <div class="compare-grid">
+            <div class="compare-box old reveal">
+                <h3>❌ 传统方式</h3>
+                <ul class="compare-list">
+                    <li><span class="tag-old">痛点</span> 需要专业摄影团队</li>
+                    <li><span class="tag-old">昂贵</span> 单次 ¥3000-5000</li>
+                    <li><span class="tag-old">缓慢</span> 制作周期 3-7 天</li>
+                    <li><span class="tag-old">僵化</span> 换色需重新拍摄</li>
+                </ul>
+            </div>
+            <div class="compare-box new reveal">
+                <h3>✅ AI创意工坊</h3>
+                <ul class="compare-list">
+                    <li><span class="tag-new">智能</span> AI自动生成</li>
+                    <li><span class="tag-new">省钱</span> 成本降低 90%</li>
+                    <li><span class="tag-new">极速</span> 数秒即得</li>
+                    <li><span class="tag-new">灵活</span> 一键换色</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+    
+    <!-- CTA -->
+    <section class="cta-final">
+        <h2 class="reveal">准备好了吗？</h2>
+        <p class="reveal">立即体验 AI 创意工坊</p>
+        <div class="cta-row reveal">
+            <a href="https://aistudio.alibaba.com/ai-studio#/creative-workshop/imageGenerate" target="_blank" class="btn-glow">立即体验 →</a>
+        </div>
+    </section>
+    
+    <footer>© 2026 AI创意工坊 · 智能视觉生成平台</footer>
+    
+    <script>
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('visible');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+</html>
